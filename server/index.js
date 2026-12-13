@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { URL } = require('node:url');
 const {
+  readyPromise,
   UPLOAD_DIR,
   all,
   get,
@@ -386,6 +387,7 @@ function generateCsv(headers, rows) {
 }
 
 const server = http.createServer(async (req, res) => {
+  await readyPromise;
   try {
     const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost:3000'}`);
     const pathname = parsedUrl.pathname;

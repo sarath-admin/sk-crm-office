@@ -48,7 +48,7 @@ function runMigrations() {
 }
 
 runMigrations();
-pullAll(db);
+const readyPromise = pullAll(db);
 
 function all(sql, params = []) {
   return db.prepare(sql).all(...params);
@@ -116,6 +116,7 @@ function createBackup() {
 
 module.exports = {
   db,
+  readyPromise,
   DB_PATH,
   BACKUP_DIR,
   UPLOAD_DIR,
