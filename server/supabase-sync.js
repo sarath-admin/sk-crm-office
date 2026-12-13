@@ -86,6 +86,10 @@ async function syncAll(allFn, verbose = false) {
 
 function scheduleSync(allFn) {
   if (!isConfigured()) return;
+  if (process.env.VERCEL) {
+    syncAll(allFn, false);
+    return;
+  }
   if (syncTimer) clearTimeout(syncTimer);
   syncTimer = setTimeout(() => {
     syncTimer = null;
