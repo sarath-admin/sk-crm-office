@@ -93,6 +93,50 @@ function scheduleSync(allFn) {
   }, 800);
 }
 
+async function pullTable(db, table) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}?select=*`, {
+    headers: {
+      apikey: SERVICE_KEY,
+    },
+  });
+  if (!res.ok) return 0;
+  const rows = await res.json();
+  if (!Array.isArray(rows) || rows.length === 0) return 0;
+
+  const cols = Object.keys(rows[0]);
+  const placeholders = cols.map(() => '?').join(', ');
+  const stmt = db.prepare(`INSERT OR REPLACE INTO ${table} (${cols.join(', ')}) VALUES (${placeholders})`);
+
+  for (const row of rows) {
+    const values = cols.map((c) => {
+      const v = row[c];
+      if (v === null || v === undefined) return null;
+      if (typeof v === 'boolean') return v ? 1 : 0;
+      if (typeof v === 'object') return JSON.stringify(v);
+      return v;
+    });
+    stmt.run(...values);
+  }
+  return rows.length;
+}
+
+async function pullAll(db) {
+  if (!isConfigured()) return;
+  try {
+    db.exec('PRAGMA foreign_keys = OFF;');
+    for (const table of TABLES) {
+      try {
+        await pullTable(db, table);
+      } catch (err) {
+        // Ignore individual table pull errors
+      }
+    }
+    db.exec('PRAGMA foreign_keys = ON;');
+  } catch (err) {
+    console.error('Supabase pull error:', err.message);
+  }
+}
+
 if (require.main === module) {
   if (!isConfigured()) {
     console.error('❌ Please set NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in .env');
@@ -105,4 +149,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { syncAll, scheduleSync };
+module.exports = { syncAll, scheduleSync, pullAll };

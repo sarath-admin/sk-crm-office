@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { loadEnv } = require('./crypto');
-const { scheduleSync } = require('./supabase-sync');
+const { scheduleSync, pullAll } = require('./supabase-sync');
 
 loadEnv();
 
@@ -48,6 +48,7 @@ function runMigrations() {
 }
 
 runMigrations();
+pullAll(db);
 
 function all(sql, params = []) {
   return db.prepare(sql).all(...params);
