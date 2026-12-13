@@ -61,27 +61,35 @@ async function syncTable(allFn, table, verbose = false) {
 let syncTimer = null;
 let syncing = false;
 let pendingResync = false;
+let activeSyncPromise = null;
 
 async function syncAll(allFn, verbose = false) {
   if (!isConfigured()) return;
   if (syncing) {
     pendingResync = true;
-    return;
+    return activeSyncPromise;
   }
   syncing = true;
-  try {
-    for (const table of TABLES) {
-      await syncTable(allFn, table, verbose);
+  activeSyncPromise = (async () => {
+    try {
+      for (const table of TABLES) {
+        await syncTable(allFn, table, verbose);
+      }
+    } catch (err) {
+      console.error('Supabase sync error:', err.message);
+    } finally {
+      syncing = false;
+      if (pendingResync) {
+        pendingResync = false;
+        await syncAll(allFn, verbose);
+      }
     }
-  } catch (err) {
-    console.error('Supabase sync error:', err.message);
-  } finally {
-    syncing = false;
-    if (pendingResync) {
-      pendingResync = false;
-      syncAll(allFn, verbose);
-    }
-  }
+  })();
+  return activeSyncPromise;
+}
+
+function flushSync() {
+  return activeSyncPromise || Promise.resolve();
 }
 
 function scheduleSync(allFn) {
@@ -153,4 +161,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { syncAll, scheduleSync, pullAll };
+module.exports = { syncAll, scheduleSync, pullAll, flushSync };

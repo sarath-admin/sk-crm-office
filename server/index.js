@@ -1,4 +1,5 @@
 const http = require('node:http');
+const { flushSync } = require('./supabase-sync');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -388,6 +389,12 @@ function generateCsv(headers, rows) {
 
 const server = http.createServer(async (req, res) => {
   await readyPromise;
+  if (process.env.VERCEL && req.method !== 'GET' && req.method !== 'HEAD') {
+    const origEnd = res.end.bind(res);
+    res.end = (...args) => {
+      flushSync().finally(() => origEnd(...args));
+    };
+  }
   try {
     const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost:3000'}`);
     const pathname = parsedUrl.pathname;
