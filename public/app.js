@@ -1435,10 +1435,7 @@ window.JJApp = {
   // ==========================================================================
   navigateTo(tabId) {
     if (tabId === 'admin') {
-      if (!this.state.adminUnlocked) {
-        window.JJModals.openAdminPasswordModal();
-        return;
-      }
+      this.state.adminUnlocked = true;
       this.state.activeNav = 'admin';
       this.render();
       return;
