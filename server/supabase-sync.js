@@ -40,6 +40,16 @@ async function syncTable(allFn, table, verbose = false) {
     return;
   }
 
+  const cleanedRows = rows.map((row) => {
+    const clean = { ...row };
+    for (const [k, v] of Object.entries(clean)) {
+      if (v === '' && (k.endsWith('_at') || k.endsWith('_date') || k === 'due_date' || k === 'completed_at')) {
+        clean[k] = null;
+      }
+    }
+    return clean;
+  });
+
   const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}`, {
     method: 'POST',
     headers: {
@@ -47,7 +57,7 @@ async function syncTable(allFn, table, verbose = false) {
       apikey: SERVICE_KEY,
       Prefer: 'resolution=merge-duplicates,return=minimal',
     },
-    body: JSON.stringify(rows),
+    body: JSON.stringify(cleanedRows),
   });
 
   if (!res.ok) {
